@@ -2,6 +2,8 @@
 import argparse
 import sys
 
+from .config import SystemMode
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(
@@ -31,6 +33,12 @@ def main() -> int:
                         help="Weight for acting tokens in capacity calculation (default: 1.0)")
     parser.add_argument("--use-acting-token-decay", action="store_true",
                         help="Use 2^(-t) decay for acting tokens in resume capacity calculation")
+    parser.add_argument(
+        "--system",
+        default=SystemMode.THUNDERAGENT.value,
+        choices=[SystemMode.THUNDERAGENT.value, SystemMode.THUNDERAGENT_DYNAMIC.value],
+        help="System preset (dynamic resource support is not implemented yet)",
+    )
     args = parser.parse_args()
 
     # Set config BEFORE importing app
@@ -38,6 +46,7 @@ def main() -> int:
     
     backends = [b.strip() for b in args.backends.split(",") if b.strip()]
     config = Config(
+        system=SystemMode(args.system),
         backends=backends,
         router_mode=args.router,
         backend_type=args.backend_type,
@@ -50,6 +59,8 @@ def main() -> int:
         use_acting_token_decay=args.use_acting_token_decay,
     )
     set_config(config)
+    print(f"System: {config.system.value}")
+    print(f"Features (configured, not necessarily implemented): {config.features}")
     
     print(f"🚀 Router mode: {args.router}")
     if args.profile:
